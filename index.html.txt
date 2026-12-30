@@ -1,0 +1,1263 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta http-equiv="X-Content-Type-Options" content="nosniff" />
+    <meta http-equiv="Referrer-Policy" content="strict-origin-when-cross-origin" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self' https: data: 'unsafe-inline' 'unsafe-eval'; img-src 'self' https: data: blob:;"
+    />
+    <title>NØVRA | متجر إلكتروني شامل</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@300;400;600;700;800&family=Playfair+Display:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      body {
+        background:
+          radial-gradient(circle at 12% 10%, rgba(14, 116, 144, 0.08), transparent 42%),
+          radial-gradient(circle at 88% 16%, rgba(180, 130, 70, 0.1), transparent 44%),
+          linear-gradient(180deg, #f4f6f8 0%, #eef2f5 55%, #f4f6f8 100%);
+        color: #16202a;
+      }
+      .font-editorial-ar { font-family: 'Amiri', serif; }
+      .font-editorial-en { font-family: 'Playfair Display', serif; }
+      .font-ui-ar { font-family: 'Cairo', sans-serif; }
+      .font-ui-en { font-family: 'Plus Jakarta Sans', sans-serif; }
+      .glass-panel {
+        background: rgba(255, 255, 255, 0.78);
+        backdrop-filter: blur(22px) saturate(165%);
+        -webkit-backdrop-filter: blur(22px) saturate(165%);
+        border: 1px solid rgba(22, 32, 42, 0.08);
+        box-shadow: 0 18px 42px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+      }
+      .gold-border { border-color: rgba(15, 118, 110, 0.22); }
+      .gold-text {
+        background: linear-gradient(135deg, #0f4c5c 0%, #1d7874 60%, #9a6b2f 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+      }
+      .gold-bg {
+        background: linear-gradient(135deg, #1d7874 0%, #0f4c5c 70%, #0b3540 100%);
+        color: #f8fafc;
+        box-shadow: 0 10px 24px rgba(15, 76, 92, 0.22);
+      }
+      .gold-bg:hover {
+        filter: brightness(1.07);
+        transform: translateY(-1px);
+      }
+      /* iOS Tactile Press & Glassy Icon Controls */
+      button,
+      [role="button"],
+      input[type="file"]::file-selector-button {
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+        transition:
+          transform 0.16s cubic-bezier(0.22, 1, 0.36, 1),
+          box-shadow 0.2s ease,
+          background-color 0.2s ease,
+          filter 0.2s ease;
+      }
+      button:active,
+      [role="button"]:active,
+      input[type="file"]::file-selector-button:active {
+        transform: scale(0.94) !important;
+        filter: brightness(0.96);
+      }
+      .ios-icon-btn {
+        background: rgba(255, 255, 255, 0.82);
+        backdrop-filter: blur(14px);
+        -webkit-backdrop-filter: blur(14px);
+        border: 1px solid rgba(22, 32, 42, 0.1);
+        box-shadow: 0 4px 14px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+      }
+      .ios-icon-btn:active {
+        transform: scale(0.92);
+        background: rgba(15, 76, 92, 0.1);
+      }
+    </style>
+  </head>
+  <body class="font-ui-ar antialiased">
+    <div id="app"></div>
+
+    <script>
+      const STORAGE_KEY = 'novra_store_v3';
+      const DEFAULT_PASS = 'NØVRA030399##@AhmedDiaa';
+      const OWNER_PASS = 'AhmedOwner#2026';
+
+      // دالة تعقيم النصوص لمنع ثغرات حقن الأكواد (XSS)
+      function esc(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      const DEFAULT_STATE = {
+        lang: 'ar',
+        view: 'store', // 'store' | 'admin'
+        adminTab: 'dashboard', // 'dashboard' | 'products' | 'orders' | 'reviews' | 'settings'
+        adminUnlocked: false,
+        category: 'all', // 'all' | 'apparel' | 'electronics' | 'watches' | 'accessories'
+        subGender: 'all', // 'all' | 'women' | 'men' | 'unisex' (inside apparel)
+        search: '',
+        cartOpen: false,
+        adminModalOpen: false,
+        ownerModalOpen: false,
+        ownerUnlocked: false,
+        trackModalOpen: false,
+        trackedOrder: null,
+        checkoutMode: false,
+        lastOrderId: '',
+        toast: '',
+        settings: {
+          brand: 'NØVRA',
+          announcementAr: 'متجر إلكتروني شامل — أزياء، إلكترونيات، ساعات يد وإكسسوارات',
+          announcementEn: 'All-in-one online store — Apparel, Electronics, Watches & Accessories',
+          heroSeasonAr: 'تشكيلة 2026 الجديدة',
+          heroSeasonEn: 'New 2026 Collection',
+          heroTitleAr: 'كل ما تحتاجه\nفي مكان واحد.',
+          heroTitleEn: 'Everything You Need\nIn One Place.',
+          heroSubAr: 'اكتشف أفضل منتجات الأزياء، الإلكترونيات، ساعات اليد، والإكسسوارات بجودة عالية وتجربة تسوق سلسة.',
+          heroSubEn: 'Discover curated apparel, electronics, watches, and accessories with a seamless shopping experience.',
+          heroImage:
+            'https://images.unsplash.com/photo-1539533113208-f6df8cc8b543?auto=format&fit=crop&w=1800&q=85',
+          shippingFee: 60,
+          passcode: DEFAULT_PASS,
+          ownerPasscode: OWNER_PASS,
+          ownerName: 'Ahmed Mohamed Diaa',
+          ownerPhone: '01008078016',
+          ownerNotes: '',
+        },
+        products: [],
+        reviews: [],
+        cart: [],
+        orders: [],
+      };
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return structuredClone(DEFAULT_STATE);
+          const parsed = JSON.parse(raw);
+          return {
+            ...structuredClone(DEFAULT_STATE),
+            ...parsed,
+            products: Array.isArray(parsed.products) ? parsed.products : [],
+            reviews: Array.isArray(parsed.reviews) ? parsed.reviews : [],
+            orders: Array.isArray(parsed.orders) ? parsed.orders : [],
+            cart: Array.isArray(parsed.cart) ? parsed.cart : [],
+            settings: { ...DEFAULT_STATE.settings, ...(parsed.settings || {}) },
+            cartOpen: false,
+            adminModalOpen: false,
+            ownerModalOpen: false,
+            ownerUnlocked: false,
+            trackModalOpen: false,
+            checkoutMode: false,
+            lastOrderId: '',
+            toast: '',
+          };
+        } catch {
+          return structuredClone(DEFAULT_STATE);
+        }
+      }
+
+      let state = loadState();
+
+      function saveState() {
+        try {
+          const {
+            cartOpen,
+            adminModalOpen,
+            ownerModalOpen,
+            ownerUnlocked,
+            trackModalOpen,
+            checkoutMode,
+            lastOrderId,
+            toast,
+            ...persist
+          } = state;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(persist));
+        } catch {}
+      }
+
+      function showToast(msg) {
+        state.toast = msg;
+        render();
+        clearTimeout(window.__novraToastTimer);
+        window.__novraToastTimer = setTimeout(() => {
+          state.toast = '';
+          render();
+        }, 2600);
+      }
+
+      const DICT = {
+        ar: {
+          catAll: 'الكل',
+          catApparel: 'أزياء وملابس',
+          catElectronics: 'إلكترونيات',
+          catWatches: 'ساعات يد',
+          catAccessories: 'إكسسوارات',
+          subAll: 'الكل',
+          women: 'حريمي',
+          men: 'رجالي',
+          unisex: 'للجنسين',
+          reviewsTab: 'آراء العملاء',
+          track: 'متابعة الطلب',
+          search: 'ابحث عن منتج...',
+          admin: 'لوحة التحكم',
+          backStore: 'العودة للمتجر',
+          clearAll: 'مسح جميع البيانات',
+          bag: 'السلة',
+          emptyBag: 'السلة فارغة حاليًا.',
+          addToBag: 'أضف للسلة',
+          subtotal: 'المجموع الفرعي',
+          shipping: 'الشحن',
+          total: 'الإجمالي',
+          checkout: 'إتمام الطلب',
+          confirmOrder: 'تأكيد الطلب',
+          currency: ' ج.م',
+          passPlaceholder: 'أدخل كلمة مرور المدير',
+          loginError: 'كلمة المرور غير صحيحة',
+        },
+        en: {
+          catAll: 'All',
+          catApparel: 'Apparel',
+          catElectronics: 'Electronics',
+          catWatches: 'Watches',
+          catAccessories: 'Accessories',
+          subAll: 'All',
+          women: 'Women',
+          men: 'Men',
+          unisex: 'Unisex',
+          reviewsTab: 'Reviews',
+          track: 'Track Order',
+          search: 'Search products...',
+          admin: 'Admin',
+          backStore: 'Back to Store',
+          clearAll: 'Clear All Data',
+          bag: 'Bag',
+          emptyBag: 'Your bag is empty.',
+          addToBag: 'Add to Bag',
+          subtotal: 'Subtotal',
+          shipping: 'Shipping',
+          total: 'Total',
+          checkout: 'Checkout',
+          confirmOrder: 'Confirm Order',
+          currency: ' EGP',
+          passPlaceholder: 'Enter admin passcode',
+          loginError: 'Incorrect passcode',
+        },
+      };
+
+      function getFilteredProducts() {
+        return state.products.filter((p) => {
+          if (p.visible === false) return false;
+          if (state.category !== 'all' && p.category !== state.category) return false;
+          if (state.category === 'apparel' && state.subGender !== 'all' && p.gender !== state.subGender) {
+            return false;
+          }
+          if (state.search.trim()) {
+            const q = state.search.toLowerCase();
+            const matchAr = String(p.nameAr || '').toLowerCase().includes(q);
+            const matchEn = String(p.nameEn || '').toLowerCase().includes(q);
+            if (!matchAr && !matchEn) return false;
+          }
+          return true;
+        });
+      }
+
+      // ================== ADMIN PANEL (Light Clean Style matching Reference) ==================
+      function renderAdmin() {
+        const isAr = state.lang === 'ar';
+        const t = DICT[state.lang];
+        const validOrders = state.orders.filter((o) => o.status !== 'cancelled');
+        const sales = validOrders.reduce((s, o) => s + Number(o.total || 0), 0);
+        const cost = validOrders.reduce((s, o) => s + Number(o.cost || 0), 0);
+        const profit = Math.max(0, sales - cost);
+        const profitMargin = sales > 0 ? Math.round((profit / sales) * 100) : 0;
+        const ordersCount = state.orders.length;
+
+        // توزيع المبيعات حسب الأقسام (حقيقي 100% من طلباتك)
+        const catTotals = { apparel: 0, electronics: 0, watches: 0, accessories: 0 };
+        validOrders.forEach((o) => {
+          const items = Array.isArray(o.items) ? o.items : [];
+          items.forEach((it) => {
+            const key = catTotals.hasOwnProperty(it.category) ? it.category : 'apparel';
+            catTotals[key] += Number(it.price || 0) * Number(it.qty || 1);
+          });
+        });
+        const catSum = Object.values(catTotals).reduce((a, b) => a + b, 0);
+        const pct = (v) => (catSum > 0 ? Math.round((v / catSum) * 100) : 0);
+        const pApparel = pct(catTotals.apparel);
+        const pElectronics = pct(catTotals.electronics);
+        const pWatches = pct(catTotals.watches);
+        const pAccessories = pct(catTotals.accessories);
+
+        const donutBg =
+          catSum > 0
+            ? `conic-gradient(#111111 0% ${pApparel}%, #1d7874 ${pApparel}% ${pApparel + pElectronics}%, #9a6b2f ${pApparel + pElectronics}% ${pApparel + pElectronics + pWatches}%, #d4d4d8 ${pApparel + pElectronics + pWatches}% 100%)`
+            : `conic-gradient(#e4e4e7 0% 100%)`;
+
+        // حساب الأكثر مبيعًا من الطلبات الحقيقية
+        const productSales = {};
+        validOrders.forEach((o) => {
+          (o.items || []).forEach((it) => {
+            const k = it.id || it.nameAr || it.nameEn;
+            if (!productSales[k]) productSales[k] = { nameAr: it.nameAr, nameEn: it.nameEn, qty: 0, revenue: 0 };
+            productSales[k].qty += Number(it.qty || 1);
+            productSales[k].revenue += Number(it.price || 0) * Number(it.qty || 1);
+          });
+        });
+        const topProducts = Object.values(productSales)
+          .sort((a, b) => b.revenue - a.revenue)
+          .slice(0, 4);
+
+        const statusPill = (st) => {
+          const map = {
+            new: 'bg-amber-50 text-amber-700 border-amber-200',
+            processing: 'bg-sky-50 text-sky-700 border-sky-200',
+            delivered: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+            cancelled: 'bg-rose-50 text-rose-700 border-rose-200',
+          };
+          const label = isAr
+            ? { new: 'قيد الانتظار', processing: 'قيد التنفيذ', delivered: 'مكتمل', cancelled: 'ملغي' }[st] || 'جديد'
+            : { new: 'Pending', processing: 'In Progress', delivered: 'Complete', cancelled: 'Cancelled' }[st] || 'Pending';
+          return `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold border ${map[st] || map.new}">${label}</span>`;
+        };
+
+        const tabBtn = (id, label) =>
+          `<button onclick="setAdminTab('${id}')" class="px-3.5 py-2 rounded-lg text-xs transition ${
+            state.adminTab === id
+              ? 'bg-[#f4f5f7] text-[#111111] font-bold border border-zinc-200/80'
+              : 'text-zinc-500 hover:bg-zinc-50 hover:text-[#111111] font-medium'
+          }">${label}</button>`;
+
+        return `
+          <div class="min-h-screen bg-[#f4f5f7] text-[#111111]">
+            <header class="bg-white border-b border-zinc-200/80 sticky top-0 z-30">
+              <div class="max-w-7xl mx-auto px-4 md:px-8 h-16 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-7 h-7 rounded-full border-2 border-[#111111] flex items-center justify-center font-extrabold text-[10px]">NØ</span>
+                  <span class="font-bold text-sm md:text-base tracking-tight">${esc(state.settings.brand)} Admin</span>
+                </div>
+
+                <nav class="hidden md:flex items-center gap-1">
+                  ${tabBtn('dashboard', isAr ? 'لوحة التحكم' : 'Dashboard')}
+                  ${tabBtn('products', isAr ? 'المنتجات' : 'Products')}
+                  ${tabBtn('orders', isAr ? 'الطلبات' : 'Orders')}
+                  ${tabBtn('reviews', isAr ? 'آراء العملاء' : 'Reviews')}
+                  ${tabBtn('settings', isAr ? 'الإعدادات' : 'Settings')}
+                </nav>
+
+                <div class="flex items-center gap-2">
+                  <button onclick="toggleLang()" class="px-3 py-1.5 rounded-lg border border-zinc-200 text-xs font-semibold hover:bg-zinc-50">${isAr ? 'EN' : 'عربي'}</button>
+                  <button onclick="setView('store')" class="px-3.5 py-1.5 rounded-lg bg-[#111111] hover:bg-zinc-800 text-white text-xs font-semibold">${t.backStore}</button>
+                </div>
+              </div>
+              <div class="flex md:hidden overflow-x-auto px-4 pb-2.5 gap-1.5">
+                ${tabBtn('dashboard', isAr ? 'لوحة التحكم' : 'Dashboard')}
+                ${tabBtn('products', isAr ? 'المنتجات' : 'Products')}
+                ${tabBtn('orders', isAr ? 'الطلبات' : 'Orders')}
+                ${tabBtn('reviews', isAr ? 'آراء العملاء' : 'Reviews')}
+                ${tabBtn('settings', isAr ? 'الإعدادات' : 'Settings')}
+              </div>
+            </header>
+
+            <main class="max-w-7xl mx-auto px-4 md:px-8 py-7 space-y-6">
+              <!-- Top Toolbar -->
+              <div class="flex flex-wrap items-center justify-between gap-3">
+                <h1 class="text-2xl font-bold text-[#111111]">
+                  ${
+                    {
+                      dashboard: isAr ? 'لوحة التحكم' : 'Dashboard',
+                      products: isAr ? 'إدارة المنتجات' : 'Products',
+                      orders: isAr ? 'إدارة الطلبات' : 'Orders',
+                      reviews: isAr ? 'آراء العملاء بالصور' : 'Customer Reviews',
+                      settings: isAr ? 'إعدادات المتجر' : 'Store Settings',
+                    }[state.adminTab]
+                  }
+                </h1>
+                <div class="flex flex-wrap items-center gap-2">
+                  <button onclick="exportOrdersCSV()" class="px-3.5 py-2 rounded-xl bg-white border border-zinc-200 text-xs font-semibold text-zinc-700 hover:bg-zinc-50">Export CSV</button>
+                  <button onclick="clearAll()" class="px-3.5 py-2 rounded-xl bg-rose-50 text-rose-700 border border-rose-200 text-xs font-semibold hover:bg-rose-100">${t.clearAll}</button>
+                </div>
+              </div>
+
+              <!-- TAB 1: DASHBOARD -->
+              ${
+                state.adminTab === 'dashboard'
+                  ? `
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                  <div class="space-y-5">
+                    <div class="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-xs">
+                      <div class="flex items-center justify-between mb-2">
+                        <p class="text-xs text-zinc-500">${isAr ? 'إجمالي المبيعات' : 'Total Products Sales'}</p>
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-lime-200/90 text-emerald-950">${ordersCount} ${isAr ? 'طلب' : 'orders'}</span>
+                      </div>
+                      <p class="text-3xl font-bold text-[#111111]">${sales.toLocaleString()}${t.currency}</p>
+                      <button onclick="setAdminTab('orders')" class="mt-4 text-xs font-medium text-zinc-600 hover:text-[#111111]">${isAr ? 'عرض تفاصيل المبيعات ←' : 'View Sales Details →'}</button>
+                    </div>
+                    <div class="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-xs">
+                      <p class="text-xs text-zinc-500 mb-2">${isAr ? 'إجمالي حجم المنتجات' : 'Total Volume Of Products'}</p>
+                      <p class="text-3xl font-bold text-[#111111]">${state.products.length.toLocaleString()}</p>
+                      <button onclick="setAdminTab('products')" class="mt-4 text-xs font-medium text-zinc-600 hover:text-[#111111]">${isAr ? 'عرض كل المنتجات ←' : 'View All Products →'}</button>
+                    </div>
+                  </div>
+
+                  <div class="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-xs flex flex-col justify-between">
+                    <div>
+                      <div class="flex items-center justify-between mb-2">
+                        <p class="text-xs text-zinc-500">${isAr ? 'صافي الإيرادات والأرباح' : 'Total Revenue & Profit'}</p>
+                        <span class="px-2 py-0.5 rounded-full text-[11px] font-bold bg-lime-200/90 text-emerald-950">+${profitMargin}%</span>
+                      </div>
+                      <p class="text-3xl font-bold text-[#111111] mb-4">${profit.toLocaleString()}${t.currency}</p>
+                    </div>
+                    <div class="grid grid-cols-4 gap-3 items-end h-36 pt-4 border-t border-zinc-100">
+                      ${(() => {
+                        const maxV = Math.max(sales, profit, cost, 1);
+                        const bars = [
+                          [isAr ? 'المبيعات' : 'Sales', sales, 'bg-[#111111]'],
+                          [isAr ? 'التكلفة' : 'Cost', cost, 'bg-zinc-300'],
+                          [isAr ? 'الأرباح' : 'Profit', profit, 'bg-[#1d7874]'],
+                          [isAr ? 'المنتجات' : 'Items', state.products.length * (maxV / Math.max(state.products.length, 10)), 'bg-amber-600'],
+                        ];
+                        return bars
+                          .map(([lbl, val, cls]) => {
+                            const h = sales > 0 || state.products.length > 0 ? Math.max(8, Math.round((val / maxV) * 100)) : 4;
+                            return `<div class="flex flex-col items-center gap-1.5 h-full justify-end"><div class="w-full rounded-t-lg bg-zinc-100 overflow-hidden h-full flex items-end"><div style="height:${h}%" class="w-full ${cls} rounded-t-lg transition-all"></div></div><span class="text-[10px] text-zinc-500 font-medium">${lbl}</span></div>`;
+                          })
+                          .join('');
+                      })()}
+                    </div>
+                  </div>
+
+                  <div class="bg-white p-5 rounded-2xl border border-zinc-200/80 shadow-xs flex flex-col justify-between">
+                    <div class="flex items-center justify-between">
+                      <p class="text-xs text-zinc-500">${isAr ? 'إحصائيات المبيعات حسب القسم' : 'Total Sales Statistics'}</p>
+                      <span class="text-[11px] px-2.5 py-1 rounded-full bg-zinc-100 text-zinc-600 font-medium">${isAr ? 'فعلي' : 'Live'}</span>
+                    </div>
+                    <div class="my-4 mx-auto w-32 h-32 rounded-full flex items-center justify-center relative" style="background:${donutBg}">
+                      <div class="w-24 h-24 rounded-full bg-white flex flex-col items-center justify-center">
+                        <span class="text-lg font-bold text-[#111111]">${ordersCount}</span>
+                        <span class="text-[10px] text-zinc-500">${isAr ? 'طلب' : 'Orders'}</span>
+                      </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-2 text-[11px] pt-2 border-t border-zinc-100">
+                      <div class="flex items-center justify-between"><span class="text-zinc-500">● ${t.catApparel}</span><span class="font-bold">${pApparel}%</span></div>
+                      <div class="flex items-center justify-between"><span class="text-zinc-500">● ${t.catElectronics}</span><span class="font-bold">${pElectronics}%</span></div>
+                      <div class="flex items-center justify-between"><span class="text-zinc-500">● ${t.catWatches}</span><span class="font-bold">${pWatches}%</span></div>
+                      <div class="flex items-center justify-between"><span class="text-zinc-500">● ${t.catAccessories}</span><span class="font-bold">${pAccessories}%</span></div>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+                  <div class="lg:col-span-2 bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-xs overflow-x-auto">
+                    <div class="flex items-center justify-between mb-4">
+                      <div>
+                        <h2 class="font-bold text-sm text-[#111111]">${isAr ? 'أحدث الطلبات' : 'Recent Orders'}</h2>
+                        <p class="text-xs text-zinc-400">${isAr ? 'جميع الأرقام تُحسب من طلباتك الفعلية فقط' : 'Calculated strictly from your real orders'}</p>
+                      </div>
+                      <button onclick="setAdminTab('orders')" class="text-xs font-semibold px-3 py-1.5 rounded-lg border border-zinc-200 text-zinc-700 hover:bg-zinc-50">${isAr ? 'عرض الكل' : 'View All'}</button>
+                    </div>
+                    ${
+                      state.orders.length === 0
+                        ? `<p class="text-xs text-zinc-400 text-center py-10">${isAr ? 'لا توجد طلبات حتى الآن.' : 'No orders yet.'}</p>`
+                        : `<table class="w-full text-sm">
+                            <thead><tr class="text-zinc-400 border-b border-zinc-100 text-xs"><th class="py-2 text-start">Order ID</th><th class="py-2 text-start">${isAr ? 'العميل' : 'Customer'}</th><th class="py-2 text-start">${isAr ? 'التاريخ' : 'Date'}</th><th class="py-2 text-start">${t.total}</th><th class="py-2 text-start">${isAr ? 'الحالة' : 'Status'}</th></tr></thead>
+                            <tbody>
+                              ${state.orders
+                                .slice(0, 6)
+                                .map(
+                                  (o) =>
+                                    `<tr class="border-b border-zinc-100"><td class="py-3 font-semibold text-xs">${esc(o.id)}</td><td class="py-3 text-xs text-zinc-700">${esc(o.name)}</td><td class="py-3 text-xs text-zinc-500">${esc(o.date || '-')}</td><td class="py-3 text-xs font-bold">${Number(o.total).toLocaleString()}${t.currency}</td><td class="py-3">${statusPill(o.status)}</td></tr>`
+                                )
+                                .join('')}
+                            </tbody>
+                          </table>`
+                    }
+                  </div>
+
+                  <div class="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-xs">
+                    <h2 class="font-bold text-sm text-[#111111] mb-4">${isAr ? 'الأكثر مبيعًا' : 'Top Selling Products'}</h2>
+                    ${
+                      topProducts.length === 0
+                        ? `<p class="text-xs text-zinc-400 text-center py-10">${isAr ? 'لا توجد مبيعات مسجلة بعد.' : 'No sales recorded yet.'}</p>`
+                        : `<div class="space-y-3">
+                            ${topProducts
+                              .map(
+                                (tp) =>
+                                  `<div class="p-3 rounded-xl bg-[#f4f5f7] flex items-center justify-between text-xs"><span class="font-semibold text-[#111111]">${esc(isAr ? tp.nameAr : tp.nameEn)}</span><span class="font-bold text-[#0f4c5c]">${tp.qty} ×</span></div>`
+                              )
+                              .join('')}
+                          </div>`
+                    }
+                  </div>
+                </div>
+
+                <!-- Product Sales Sheet (Excel-style CSV exportable table) -->
+                <div class="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-xs overflow-x-auto">
+                  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+                    <div>
+                      <h2 class="font-bold text-sm text-[#111111]">📊 ${isAr ? 'شيت مبيعات المنتجات' : 'Product Sales Sheet'}</h2>
+                      <p class="text-xs text-zinc-400">${isAr ? 'تفاصيل كل منتج: الكمية المباعة، إجمالي المبيعات، وصافي الربح' : 'Breakdown per product: Qty sold, Revenue & Profit'}</p>
+                    </div>
+                    <button onclick="exportSalesSheetCSV()" class="px-3.5 py-2 rounded-xl bg-[#111111] text-white text-xs font-semibold hover:bg-zinc-800">${isAr ? 'تصدير الشيت (CSV)' : 'Export Sheet (CSV)'}</button>
+                  </div>
+                  ${
+                    state.products.length === 0 && topProducts.length === 0
+                      ? `<p class="text-xs text-zinc-400 text-center py-8">${isAr ? 'لا توجد منتجات أو مبيعات مسجلة في الشيت بعد.' : 'No products or sales recorded in the sheet yet.'}</p>`
+                      : `<table class="w-full text-sm">
+                          <thead>
+                            <tr class="text-zinc-400 border-b border-zinc-100 text-xs">
+                              <th class="py-2 text-start">${isAr ? 'المنتج' : 'Product'}</th>
+                              <th class="py-2 text-start">${isAr ? 'القسم' : 'Category'}</th>
+                              <th class="py-2 text-start">${isAr ? 'الكمية المباعة' : 'Qty Sold'}</th>
+                              <th class="py-2 text-start">${isAr ? 'إجمالي المبيعات' : 'Revenue'}</th>
+                              <th class="py-2 text-start">${isAr ? 'صافي الربح' : 'Net Profit'}</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            ${state.products
+                              .map((p) => {
+                                let qtySold = 0;
+                                let rev = 0;
+                                let cSum = 0;
+                                validOrders.forEach((o) => {
+                                  (o.items || []).forEach((it) => {
+                                    if (it.id === p.id) {
+                                      const q = Number(it.qty || 1);
+                                      qtySold += q;
+                                      rev += Number(it.price || 0) * q;
+                                      cSum += Number(it.cost || p.cost || 0) * q;
+                                    }
+                                  });
+                                });
+                                const pProfit = Math.max(0, rev - cSum);
+                                return `<tr class="border-b border-zinc-100">
+                                  <td class="py-3 font-semibold text-xs">${esc(isAr ? p.nameAr : p.nameEn)}</td>
+                                  <td class="py-3 text-xs text-zinc-500">${esc(p.category)}</td>
+                                  <td class="py-3 text-xs font-bold">${qtySold}</td>
+                                  <td class="py-3 text-xs font-bold">${rev.toLocaleString()}${t.currency}</td>
+                                  <td class="py-3 text-xs font-bold text-emerald-700">${pProfit.toLocaleString()}${t.currency}</td>
+                                </tr>`;
+                              })
+                              .join('')}
+                          </tbody>
+                        </table>`
+                  }
+                </div>
+              `
+                  : ''
+              }
+
+              <!-- TAB 4: REVIEWS (Admin uploads customer photos here; shown publicly on storefront) -->
+              ${
+                state.adminTab === 'reviews'
+                  ? `
+                <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                  <form onsubmit="addReview(event)" class="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-xs space-y-3 h-fit">
+                    <h2 class="font-bold text-sm text-[#111111]">${isAr ? 'نشر رأي عميل وصورة' : 'Publish Customer Review'}</h2>
+                    <input name="author" required placeholder="${isAr ? 'اسم العميل' : 'Customer Name'}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#f9fafb] border border-zinc-200 text-sm" />
+                    <textarea name="comment" required rows="3" placeholder="${isAr ? 'تعليق العميل' : 'Comment'}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#f9fafb] border border-zinc-200 text-sm"></textarea>
+                    <input name="imageUrl" placeholder="${isAr ? 'رابط صورة (اختياري)' : 'Image URL (optional)'}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#f9fafb] border border-zinc-200 text-sm" />
+                    <label class="block text-[11px] text-zinc-500">
+                      <span>${isAr ? 'أو ارفع صورة من جهازك' : 'Or upload photo'}</span>
+                      <input type="file" accept="image/*" onchange="handleReviewFile(event)" class="mt-1.5 block w-full text-[11px] file:me-2 file:py-1.5 file:px-3 file:rounded-lg file:border file:border-zinc-200 file:bg-zinc-50" />
+                    </label>
+                    <div id="reviewPreviewWrap" class="hidden">
+                      <img id="reviewPreviewImg" src="" alt="Preview" class="w-full h-36 object-cover rounded-xl border border-zinc-200" />
+                    </div>
+                    <button type="submit" class="w-full py-3 rounded-xl bg-[#111111] text-white text-xs font-bold">${isAr ? 'نشر في المتجر' : 'Publish to Store'}</button>
+                  </form>
+
+                  <div class="lg:col-span-2 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    ${
+                      state.reviews.length === 0
+                        ? `<div class="sm:col-span-2 bg-white rounded-2xl border border-zinc-200/80 p-12 text-center text-xs text-zinc-400">${isAr ? 'لا توجد صور آراء منشورة بعد.' : 'No reviews published yet.'}</div>`
+                        : state.reviews
+                            .map(
+                              (r) =>
+                                `<div class="bg-white rounded-2xl border border-zinc-200/80 overflow-hidden flex flex-col">
+                                  ${r.image ? `<img src="${esc(r.image)}" onerror="this.src='https://placehold.co/600x400/e6ecf0/16202a?text=N'" class="w-full h-40 object-cover bg-zinc-100" />` : ''}
+                                  <div class="p-4 flex-1 flex flex-col justify-between gap-2">
+                                    <p class="text-xs text-zinc-700">"${esc(r.comment)}"</p>
+                                    <div class="flex items-center justify-between pt-2 border-t border-zinc-100 text-[11px]">
+                                      <span class="font-bold">${esc(r.author)}</span>
+                                      <button onclick="deleteReview('${esc(r.id)}')" class="text-rose-600 font-semibold">${isAr ? 'حذف' : 'Delete'}</button>
+                                    </div>
+                                  </div>
+                                </div>`
+                            )
+                            .join('')
+                    }
+                  </div>
+                </div>
+              `
+                  : ''
+              }
+
+              <!-- TAB 5: SETTINGS -->
+              ${
+                state.adminTab === 'settings'
+                  ? `
+                <form onsubmit="saveSettings(event)" class="bg-white p-6 rounded-2xl border border-zinc-200/80 shadow-xs max-w-2xl space-y-4">
+                  <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label class="block text-xs font-semibold text-zinc-500 mb-1">${isAr ? 'اسم المتجر' : 'Brand Name'}</label>
+                      <input name="brand" value="${esc(state.settings.brand)}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#f9fafb] border border-zinc-200 text-sm" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-zinc-500 mb-1">${isAr ? 'رسوم الشحن' : 'Shipping Fee'}</label>
+                      <input name="shippingFee" type="number" min="0" value="${Number(state.settings.shippingFee || 60)}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#f9fafb] border border-zinc-200 text-sm" />
+                    </div>
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-zinc-500 mb-1">${isAr ? 'الشريط الإعلاني (عربي)' : 'Announcement (AR)'}</label>
+                  <div class="pt-4 border-t border-zinc-100 space-y-3">
+                    <div class="flex items-center gap-2">
+                      <span class="text-base">🔑</span>
+                      <h3 class="font-bold text-sm text-[#111111]">${isAr ? 'تغيير كلمات المرور (المدير والمالك)' : 'Change Passwords (Admin & Owner)'}</h3>
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-zinc-500 mb-1">${isAr ? 'كلمة مرور المدير الجديدة' : 'New Admin Passcode'}</label>
+                      <input name="passcode" type="password" autocomplete="new-password" placeholder="${isAr ? 'اتركه فارغًا لعدم التغيير' : 'Leave blank to keep current'}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#f9fafb] border border-zinc-200 text-sm" />
+                    </div>
+                    <div>
+                      <label class="block text-xs font-semibold text-zinc-500 mb-1">${isAr ? 'كلمة مرور المالك الجديدة' : 'New Owner Passcode'}</label>
+                      <input name="ownerPasscode" type="password" autocomplete="new-password" placeholder="${isAr ? 'اتركه فارغًا لعدم التغيير' : 'Leave blank to keep current'}" class="w-full px-3.5 py-2.5 rounded-xl bg-[#f9fafb] border border-zinc-200 text-sm" />
+                    </div>
+                  </div>
+                  <button type="submit" class="px-6 py-2.5 rounded-xl bg-[#111111] text-white text-xs font-bold">${isAr ? 'حفظ الإعدادات وكلمات المرور' : 'Save Settings & Passwords'}</button>
+                </form>
+              `
+                  : ''
+              }
+            </main>
+          </div>
+        `;
+      }
+
+      // ================== STOREFRONT VIEW (iOS Glassy Theme) ==================
+      function renderStore() {
+        const isAr = state.lang === 'ar';
+        const t = DICT[state.lang];
+        const items = getFilteredProducts();
+        const subtotal = state.cart.reduce((s, i) => s + Number(i.price) * Number(i.qty), 0);
+        const shipping = state.cart.length === 0 ? 0 : Number(state.settings.shippingFee || 60);
+        const total = subtotal + shipping;
+        const bagCount = state.cart.reduce((s, i) => s + Number(i.qty), 0);
+
+        const cats = [
+          ['all', t.catAll, '✨'],
+          ['apparel', t.catApparel, '👕'],
+          ['electronics', t.catElectronics, '🎧'],
+          ['watches', t.catWatches, '⌚'],
+          ['accessories', t.catAccessories, '🕶️'],
+        ];
+
+        return `
+          <div class="min-h-screen flex flex-col bg-[#f4f6f8] text-[#16202a]">
+            <!-- Top Announcement Bar -->
+            <div class="bg-[#0f3d47] text-[#eef6f8] text-[11px] py-2.5 px-4 border-b border-white/10">
+              <div class="max-w-[1440px] mx-auto flex items-center justify-between gap-4">
+                <span class="${isAr ? 'font-editorial-ar' : 'font-editorial-en'} tracking-[0.22em] text-[#e6cfa3] hidden sm:inline">${esc(state.settings.brand)}</span>
+                <p class="text-center flex-1 sm:flex-none">${esc(isAr ? state.settings.announcementAr : state.settings.announcementEn)}</p>
+                <button onclick="toggleLang()" class="px-3 py-1 rounded-full bg-white/12 hover:bg-white/22 text-white font-semibold border border-white/15">${isAr ? 'English' : 'العربية'}</button>
+              </div>
+            </div>
+
+            <!-- iOS Glassy Header -->
+            <header class="sticky top-0 z-40 glass-panel border-b gold-border">
+              <div class="max-w-[1440px] mx-auto px-4 md:px-10 py-2.5 flex items-center justify-between gap-3">
+                <button onclick="setCategory('all')" class="${isAr ? 'font-editorial-ar' : 'font-editorial-en'} text-2xl md:text-3xl tracking-[0.2em] font-bold gold-text">${esc(state.settings.brand)}</button>
+
+                <nav class="hidden lg:flex items-center gap-1.5 bg-white/70 backdrop-blur-xl p-1.5 rounded-full border border-white/80 shadow-xs text-xs font-semibold">
+                  ${cats
+                    .map(
+                      ([id, lbl, icon]) =>
+                        `<button onclick="setCategory('${id}')" class="px-3.5 py-1.5 rounded-full transition inline-flex items-center gap-1.5 ${state.category === id ? 'gold-bg' : 'text-[#3b4d5b] hover:text-[#16202a]'}"><span>${icon}</span><span>${lbl}</span></button>`
+                    )
+                    .join('')}
+                  <button onclick="scrollToReviews()" class="px-3.5 py-1.5 rounded-full text-[#0f4c5c] bg-[#1d7874]/12 hover:bg-[#1d7874]/22 transition inline-flex items-center gap-1.5">
+                    <span>📸</span><span>${t.reviewsTab}</span>
+                  </button>
+                  <button onclick="openTrackModal()" class="px-3.5 py-1.5 rounded-full text-[#3b4d5b] hover:text-[#16202a] transition">${t.track}</button>
+                </nav>
+
+                <div class="flex items-center gap-2">
+                  <input value="${esc(state.search)}" oninput="setSearch(this.value)" placeholder="${t.search}" class="w-28 sm:w-44 px-3.5 py-2 rounded-full bg-white/85 border border-[#16202a]/12 text-xs outline-none focus:border-[#1d7874]" />
+                  <button onclick="scrollToReviews()" title="${t.reviewsTab}" class="lg:hidden ios-icon-btn w-9 h-9 rounded-full text-sm flex items-center justify-center">📸</button>
+                  <button onclick="openAdminModal()" class="px-3.5 py-2 rounded-full ios-icon-btn text-xs font-semibold text-[#16202a]">${t.admin}</button>
+                  <button onclick="openCart()" class="px-3.5 py-2 rounded-full gold-bg text-xs font-bold">${t.bag} (${bagCount})</button>
+                </div>
+              </div>
+            </header>
+
+            <!-- Hero Section -->
+            <section class="relative w-full h-[58vh] min-h-[400px] max-h-[600px] bg-[#12353f] overflow-hidden">
+              <img src="${esc(state.settings.heroImage)}" onerror="this.src='https://placehold.co/1600x900/12353f/e6cfa3?text=N%C3%98VRA'" alt="${esc(state.settings.brand)}" class="w-full h-full object-cover opacity-75 scale-105" />
+              <div class="absolute inset-0 ${isAr ? 'bg-gradient-to-l' : 'bg-gradient-to-r'} from-[#0c252c]/92 via-[#0c252c]/65 to-transparent flex items-center">
+                <div class="max-w-[1440px] mx-auto w-full px-6 md:px-14 text-white">
+                  <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white/15 backdrop-blur-md border border-white/25 text-[11px] text-[#f3e5c4] tracking-widest mb-4 font-semibold">
+                    ${esc(isAr ? state.settings.heroSeasonAr : state.settings.heroSeasonEn)}
+                  </span>
+                  <h1 class="${isAr ? 'font-editorial-ar leading-[1.22]' : 'font-editorial-en leading-[1.08]'} text-4xl md:text-6xl whitespace-pre-line mb-4 drop-shadow-lg">${esc(isAr ? state.settings.heroTitleAr : state.settings.heroTitleEn)}</h1>
+                  <p class="text-sm md:text-base text-[#eef6f8]/95 max-w-md mb-7 leading-relaxed">${esc(isAr ? state.settings.heroSubAr : state.settings.heroSubEn)}</p>
+                  <button onclick="document.getElementById('shop-section').scrollIntoView({behavior:'smooth'})" class="px-8 py-3.5 gold-bg text-xs font-bold uppercase tracking-widest rounded-full">${isAr ? 'تصفح الأقسام' : 'Explore Store'}</button>
+                </div>
+              </div>
+            </section>
+
+            <!-- Main Store Content -->
+            <main id="shop-section" class="max-w-[1440px] mx-auto w-full px-4 md:px-14 py-12 flex-1 space-y-10">
+              <!-- iOS Category Icon Grid -->
+              <div class="flex items-center gap-3 overflow-x-auto pb-2">
+                ${cats
+                  .map(
+                    ([id, lbl, icon]) => `
+                  <button onclick="setCategory('${id}')" class="shrink-0 flex items-center gap-2.5 px-5 py-3 rounded-2xl text-xs font-bold transition ${
+                      state.category === id ? 'gold-bg' : 'ios-icon-btn text-[#16202a]'
+                    }">
+                    <span class="text-base">${icon}</span>
+                    <span>${lbl}</span>
+                  </button>`
+                  )
+                  .join('')}
+              </div>
+
+              <!-- Sub-filters appear ONLY inside Apparel -->
+              ${
+                state.category === 'apparel'
+                  ? `<div class="flex items-center gap-2 overflow-x-auto">
+                      ${[
+                        ['all', t.subAll],
+                        ['women', t.women],
+                        ['men', t.men],
+                        ['unisex', t.unisex],
+                      ]
+                        .map(
+                          ([gid, glbl]) =>
+                            `<button onclick="setSubGender('${gid}')" class="px-4 py-2 rounded-full text-xs font-semibold transition ${state.subGender === gid ? 'bg-[#0f4c5c] text-white' : 'bg-white/80 border border-[#16202a]/10 text-[#3b4d5b]'}">${glbl}</button>`
+                        )
+                        .join('')}
+                    </div>`
+                  : ''
+              }
+
+              <!-- Products Grid -->
+              <div>
+                ${
+                  items.length === 0
+                    ? `<div class="glass-panel rounded-[28px] p-14 text-center space-y-4">
+                        <p class="text-sm font-semibold text-[#16202a]">${isAr ? 'لا توجد منتجات في هذا القسم بعد — يمكنك إضافتها من لوحة التحكم.' : 'No products in this category yet.'}</p>
+                        <button onclick="openAdminModal()" class="px-6 py-2.5 rounded-full gold-bg text-xs font-bold">${t.admin}</button>
+                      </div>`
+                    : `<div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5">
+                        ${items
+                          .map(
+                            (p) => `
+                          <article class="group glass-panel rounded-[28px] p-3.5 flex flex-col transition duration-300 hover:-translate-y-1">
+                            <div class="aspect-[3/4] rounded-2xl bg-[#e6ecf0] overflow-hidden mb-3">
+                              <img src="${esc(p.image)}" onerror="this.src='https://placehold.co/600x800/e6ecf0/16202a?text=N%C3%98VRA'" alt="${esc(isAr ? p.nameAr : p.nameEn)}" class="w-full h-full object-cover group-hover:scale-105 transition duration-500" />
+                            </div>
+                            <h3 class="text-sm font-semibold text-[#16202a]">${esc(isAr ? p.nameAr : p.nameEn)}</h3>
+                            <p class="text-sm font-bold text-[#0f4c5c] mt-0.5 mb-3">${Number(p.price).toLocaleString()}${t.currency}</p>
+                            <button onclick="addToCart('${esc(p.id)}')" class="mt-auto py-2.5 rounded-2xl gold-bg text-xs font-bold">${t.addToBag}</button>
+                          </article>`
+                          )
+                          .join('')}
+                      </div>`
+                }
+              </div>
+
+              <!-- Customer Reviews Section (Public View — Managed from Admin Panel) -->
+              <section id="reviews-section" class="mt-16 pt-12 border-t gold-border space-y-6">
+                <div>
+                  <h2 class="${isAr ? 'font-editorial-ar' : 'font-editorial-en'} text-2xl md:text-3xl gold-text">${t.reviewsTab}</h2>
+                  <p class="text-xs text-[#5b6d7c] mt-1">${isAr ? 'صور وتجارب حقيقية من عملائنا' : 'Real photos and feedback from our customers'}</p>
+                </div>
+
+                ${
+                  state.reviews.length === 0
+                    ? `<div class="glass-panel rounded-[28px] p-12 text-center text-xs text-[#5b6d7c]">${isAr ? 'لا توجد صور آراء منشورة بعد.' : 'No customer reviews published yet.'}</div>`
+                    : `<div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+                        ${state.reviews
+                          .map(
+                            (r) => `
+                          <article class="glass-panel rounded-[28px] overflow-hidden flex flex-col">
+                            ${
+                              r.image
+                                ? `<div class="aspect-[4/3] bg-[#e6ecf0] overflow-hidden"><img src="${esc(r.image)}" onerror="this.src='https://placehold.co/600x450/e6ecf0/16202a?text=N%C3%98VRA'" alt="${esc(r.author)}" class="w-full h-full object-cover" /></div>`
+                                : ''
+                            }
+                            <div class="p-4 flex-1 flex flex-col justify-between gap-2">
+                              <p class="text-xs text-[#2b3b49] leading-relaxed">"${esc(r.comment)}"</p>
+                              <div class="flex items-center justify-between text-[11px] text-[#5b6d7c] pt-2 border-t border-[#16202a]/10">
+                                <span class="font-bold text-[#0f4c5c]">${esc(r.author)}</span>
+                                <span>${esc(r.date || '')}</span>
+                              </div>
+                            </div>
+                          </article>`
+                          )
+                          .join('')}
+                      </div>`
+                }
+              </section>
+            </main>
+
+            <!-- Footer with small protected Owner button only (Passwords moved to Admin Settings) -->
+            <footer class="border-t gold-border py-8 px-4 text-center text-xs text-[#5b6d7c] bg-[#eef2f5] space-y-2.5">
+              <div>
+                <span class="text-[#0f4c5c] font-semibold">${esc(state.settings.brand)}</span> — ${isAr ? 'جميع الحقوق محفوظة' : 'All rights reserved'}
+              </div>
+              <div class="flex items-center justify-center gap-2">
+                <button onclick="openOwnerModal()" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/75 border border-[#16202a]/10 text-[10px] text-[#5b6d7c] hover:text-[#0f4c5c] hover:border-[#1d7874]/40 transition">
+                  <span>🔒</span>
+                  <span>${isAr ? 'المالك' : 'Owner'}</span>
+                </button>
+              </div>
+            </footer>
+
+            <!-- Shopping Bag Drawer -->
+            ${
+              state.cartOpen
+                ? `<div class="fixed inset-0 z-50 bg-black/50 backdrop-blur-sm flex justify-end">
+                    <div class="flex-1" onclick="closeCart()"></div>
+                    <div class="w-full max-w-md bg-[#f4f6f8] border-s gold-border h-full flex flex-col">
+                      <div class="p-5 border-b border-[#16202a]/10 flex items-center justify-between">
+                        <h3 class="font-bold text-sm gold-text">${t.bag}</h3>
+                        <button onclick="closeCart()" class="text-sm font-bold text-[#3b4d5b]">✕</button>
+                      </div>
+                      <div class="flex-1 overflow-y-auto p-5 space-y-3">
+                        ${
+                          state.lastOrderId
+                            ? `<div class="text-center py-10 space-y-2"><p class="font-bold text-[#0f4c5c]">${isAr ? 'تم تأكيد طلبك!' : 'Order confirmed!'}</p><p class="font-mono text-lg font-bold gold-text">${esc(state.lastOrderId)}</p></div>`
+                            : state.cart.length === 0
+                              ? `<p class="text-sm text-[#5b6d7c] text-center py-12">${t.emptyBag}</p>`
+                              : state.cart
+                                  .map(
+                                    (item) =>
+                                      `<div class="flex items-center justify-between border-b border-[#16202a]/10 pb-3 text-xs"><div><p class="font-semibold">${esc(isAr ? item.nameAr : item.nameEn)}</p><p class="text-[#5b6d7c]">${Number(item.qty)} × ${Number(item.price)}${t.currency}</p></div><button onclick="removeFromCart('${esc(item.id)}')" class="text-rose-700 font-semibold">${isAr ? 'حذف' : 'Remove'}</button></div>`
+                                  )
+                                  .join('')
+                        }
+                      </div>
+                      ${
+                        state.cart.length > 0
+                          ? state.checkoutMode
+                            ? `<form onsubmit="placeOrder(event)" class="p-5 border-t border-[#16202a]/10 space-y-2.5">
+                                <input name="name" required placeholder="${isAr ? 'الاسم بالكامل' : 'Full Name'}" class="w-full px-3.5 py-2.5 border border-[#16202a]/15 bg-white rounded-xl text-sm" />
+                                <input name="phone" required placeholder="${isAr ? 'رقم الهاتف' : 'Phone'}" class="w-full px-3.5 py-2.5 border border-[#16202a]/15 bg-white rounded-xl text-sm" />
+                                <input name="address" required placeholder="${isAr ? 'العنوان بالتفصيل' : 'Address'}" class="w-full px-3.5 py-2.5 border border-[#16202a]/15 bg-white rounded-xl text-sm" />
+                                <button type="submit" class="w-full py-3 gold-bg text-xs font-bold rounded-xl">${t.confirmOrder} (${total.toLocaleString()}${t.currency})</button>
+                              </form>`
+                            : `<div class="p-5 border-t border-[#16202a]/10 space-y-2 text-xs">
+                                <div class="flex justify-between text-[#5b6d7c]"><span>${t.subtotal}</span><span>${subtotal.toLocaleString()}${t.currency}</span></div>
+                                <div class="flex justify-between text-[#5b6d7c]"><span>${t.shipping}</span><span>${shipping.toLocaleString()}${t.currency}</span></div>
+                                <div class="flex justify-between font-bold text-sm pt-2 border-t border-[#16202a]/10"><span>${t.total}</span><span class="text-[#0f4c5c]">${total.toLocaleString()}${t.currency}</span></div>
+                                <button onclick="startCheckout()" class="w-full py-3 gold-bg text-xs font-bold rounded-xl mt-2">${t.checkout}</button>
+                              </div>`
+                          : ''
+                      }
+                    </div>
+                  </div>`
+                : ''
+            }
+
+            <!-- Admin Login Modal -->
+            ${
+              state.adminModalOpen
+                ? `<div class="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
+                    <form onsubmit="loginAdmin(event)" class="glass-panel border gold-border max-w-sm w-full p-6 rounded-2xl space-y-4">
+                      <div class="flex items-center justify-between">
+                        <h3 class="font-bold gold-text">${t.admin}</h3>
+                        <button type="button" onclick="closeAdminModal()" class="text-sm text-[#5b6d7c]">✕</button>
+                      </div>
+                      <input name="pass" type="password" required autocomplete="off" placeholder="${t.passPlaceholder}" class="w-full px-3.5 py-2.5 border border-[#16202a]/15 bg-white rounded-xl text-sm" />
+                      <button type="submit" class="w-full py-3 rounded-xl gold-bg text-sm font-bold">${isAr ? 'دخول' : 'Enter'}</button>
+                    </form>
+                  </div>`
+                : ''
+            }
+
+            <!-- Owner Protected Modal -->
+            ${
+              state.ownerModalOpen
+                ? `<div class="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+                    <div class="glass-panel border gold-border max-w-sm w-full p-6 rounded-2xl space-y-4 max-h-[90vh] overflow-y-auto">
+                      <div class="flex items-center justify-between">
+                        <h3 class="font-bold text-sm gold-text">🔒 ${isAr ? 'بيانات المالك وكلمات المرور' : 'Owner Info & Passwords'}</h3>
+                        <button type="button" onclick="closeOwnerModal()" class="text-sm text-[#5b6d7c]">✕</button>
+                      </div>
+                      ${
+                        state.ownerUnlocked
+                          ? `<form onsubmit="saveOwnerDetails(event)" class="space-y-3 text-xs">
+                              <div>
+                                <label class="block text-[#5b6d7c] font-semibold mb-1">${isAr ? 'اسم المالك' : 'Owner Name'}</label>
+                                <input name="ownerName" value="${esc(state.settings.ownerName || 'Ahmed Mohamed Diaa')}" class="w-full px-3 py-2 rounded-xl border border-[#16202a]/15 bg-white text-[#16202a]" />
+                              </div>
+                              <div>
+                                <label class="block text-[#5b6d7c] font-semibold mb-1">${isAr ? 'رقم الهاتف' : 'Phone Number'}</label>
+                                <input name="ownerPhone" dir="ltr" value="${esc(state.settings.ownerPhone || '01008078016')}" class="w-full px-3 py-2 rounded-xl border border-[#16202a]/15 bg-white text-[#16202a] font-mono" />
+                              </div>
+                              <div>
+                                <label class="block text-[#5b6d7c] font-semibold mb-1">${isAr ? 'معلومات إضافية للمالك' : 'Additional Owner Notes'}</label>
+                                <textarea name="ownerNotes" rows="3" placeholder="${isAr ? 'أضف أي ملاحظات أو معلومات أخرى هنا...' : 'Add any extra info or notes...'}" class="w-full px-3 py-2 rounded-xl border border-[#16202a]/15 bg-white text-[#16202a]">${esc(state.settings.ownerNotes || '')}</textarea>
+                              </div>
+                              <div class="pt-2 border-t border-[#16202a]/10 space-y-2.5">
+                                <p class="font-bold text-[#0f4c5c]">🔑 ${isAr ? 'تغيير كلمات المرور' : 'Change Passwords'}</p>
+                                <div>
+                                  <label class="block text-[#5b6d7c] mb-1">${isAr ? 'كلمة مرور المدير' : 'Admin Passcode'}</label>
+                                  <input name="adminPass" value="${esc(state.settings.passcode || DEFAULT_PASS)}" class="w-full px-3 py-2 rounded-xl border border-[#16202a]/15 bg-white text-[#16202a] font-mono" />
+                                </div>
+                                <div>
+                                  <label class="block text-[#5b6d7c] mb-1">${isAr ? 'كلمة مرور المالك' : 'Owner Passcode'}</label>
+                                  <input name="ownerPass" value="${esc(state.settings.ownerPasscode || OWNER_PASS)}" class="w-full px-3 py-2 rounded-xl border border-[#16202a]/15 bg-white text-[#16202a] font-mono" />
+                                </div>
+                              </div>
+                              <button type="submit" class="w-full py-2.5 rounded-xl gold-bg text-xs font-bold">${isAr ? 'حفظ التغييرات' : 'Save Changes'}</button>
+                            </form>`
+                          : `<form onsubmit="loginOwner(event)" class="space-y-3">
+                              <input name="ownerPass" type="password" required autocomplete="off" placeholder="${isAr ? 'أدخل كلمة مرور المالك' : 'Enter owner passcode'}" class="w-full px-3.5 py-2.5 border border-[#16202a]/15 bg-white rounded-xl text-xs" />
+                              <button type="submit" class="w-full py-2.5 rounded-xl gold-bg text-xs font-bold">${isAr ? 'عرض وتعديل البيانات' : 'Unlock'}</button>
+                            </form>`
+                      }
+                    </div>
+                  </div>`
+                : ''
+            }
+
+            <!-- Track Order Modal -->
+            ${
+              state.trackModalOpen
+                ? `<div class="fixed inset-0 z-50 bg-black/55 flex items-center justify-center p-4">
+                    <div class="glass-panel border gold-border max-w-sm w-full p-6 rounded-2xl space-y-3">
+                      <div class="flex items-center justify-between">
+                        <h3 class="font-bold gold-text">${t.track}</h3>
+                        <button onclick="closeTrackModal()" class="text-sm text-[#5b6d7c]">✕</button>
+                      </div>
+                      <div class="flex gap-2">
+                        <input id="trackCodeInput" placeholder="NV-123456" class="flex-1 px-3 py-2 border border-[#16202a]/15 bg-white rounded-xl text-sm" />
+                        <button onclick="findOrder()" class="px-4 py-2 gold-bg rounded-xl text-xs font-bold">${isAr ? 'بحث' : 'Find'}</button>
+                      </div>
+                      ${
+                        state.trackedOrder
+                          ? state.trackedOrder === 'not_found'
+                            ? `<p class="text-xs text-rose-700">${isAr ? 'لم يتم العثور على الطلب.' : 'Order not found.'}</p>`
+                            : `<div class="p-3 bg-white border border-[#16202a]/10 rounded-xl text-xs space-y-1"><p class="font-bold text-[#0f4c5c]">${esc(state.trackedOrder.id)}</p><p>${esc(state.trackedOrder.name)}</p><p>${isAr ? 'الحالة:' : 'Status:'} ${esc(state.trackedOrder.status)}</p></div>`
+                          : ''
+                      }
+                    </div>
+                  </div>`
+                : ''
+            }
+          </div>
+        `;
+      }
+
+      function render() {
+        document.documentElement.lang = state.lang;
+        document.documentElement.dir = state.lang === 'ar' ? 'rtl' : 'ltr';
+        document.body.className = `${state.lang === 'ar' ? 'font-ui-ar' : 'font-ui-en'} antialiased`;
+        const root = document.getElementById('app');
+        const content = state.view === 'admin' && state.adminUnlocked ? renderAdmin() : renderStore();
+        const toastHtml = state.toast
+          ? `<div class="fixed bottom-6 start-1/2 -translate-x-1/2 gold-bg px-5 py-2.5 rounded-full text-xs font-bold shadow-xl z-50">${esc(state.toast)}</div>`
+          : '';
+        root.innerHTML = content + toastHtml;
+      }
+
+      // ================== ACTIONS ==================
+      window.toggleLang = () => { state.lang = state.lang === 'ar' ? 'en' : 'ar'; saveState(); render(); };
+      window.setView = (v) => { state.view = v; render(); };
+      window.setAdminTab = (tab) => { state.adminTab = tab; render(); };
+      window.setCategory = (c) => { state.category = c; state.subGender = 'all'; render(); };
+      window.setSubGender = (g) => { state.subGender = g; render(); };
+      window.setSearch = (q) => { state.search = q; render(); };
+      window.scrollToReviews = () => { document.getElementById('reviews-section')?.scrollIntoView({ behavior: 'smooth' }); };
+
+      window.openCart = () => { state.cartOpen = true; state.lastOrderId = ''; render(); };
+      window.closeCart = () => { state.cartOpen = false; state.checkoutMode = false; render(); };
+      window.startCheckout = () => { state.checkoutMode = true; render(); };
+
+      window.addToCart = (id) => {
+        const p = state.products.find((x) => x.id === id);
+        if (!p) return;
+        const existing = state.cart.find((c) => c.id === id);
+        if (existing) existing.qty += 1;
+        else state.cart.push({ id: p.id, nameAr: p.nameAr, nameEn: p.nameEn, category: p.category, price: Number(p.price), cost: Number(p.cost || 0), qty: 1 });
+        saveState();
+        showToast(state.lang === 'ar' ? 'تمت الإضافة للسلة' : 'Added to bag');
+      };
+      window.removeFromCart = (id) => { state.cart = state.cart.filter((i) => i.id !== id); saveState(); render(); };
+
+      window.placeOrder = (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const subtotal = state.cart.reduce((s, i) => s + Number(i.price) * Number(i.qty), 0);
+        const cost = state.cart.reduce((s, i) => s + Number(i.cost || 0) * Number(i.qty), 0);
+        const shipping = Number(state.settings.shippingFee || 60);
+        const id = `NV-${Math.floor(100000 + Math.random() * 900000)}`;
+        state.orders.unshift({
+          id,
+          name: String(fd.get('name') || ''),
+          phone: String(fd.get('phone') || ''),
+          address: String(fd.get('address') || ''),
+          items: structuredClone(state.cart),
+          total: subtotal + shipping,
+          cost,
+          status: 'new',
+          date: new Date().toLocaleDateString(state.lang === 'ar' ? 'ar-EG' : 'en-GB'),
+        });
+        state.cart = [];
+        state.checkoutMode = false;
+        state.lastOrderId = id;
+        saveState();
+        render();
+      };
+
+      window.__pendingProductImage = '';
+      window.handleProductFile = (event) => {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => { window.__pendingProductImage = String(reader.result || ''); };
+        reader.readAsDataURL(file);
+      };
+      window.toggleAdminGenderSelect = (val) => {
+        const el = document.getElementById('adminGenderSelect');
+        if (el) el.style.display = val === 'apparel' ? '' : 'none';
+      };
+      window.addProduct = (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const category = String(fd.get('category') || 'apparel');
+        const imgUrl = String(fd.get('image') || '').trim();
+        state.products.unshift({
+          id: `p-${Date.now()}`,
+          nameAr: String(fd.get('nameAr') || ''),
+          nameEn: String(fd.get('nameEn') || ''),
+          category,
+          gender: category === 'apparel' ? String(fd.get('gender') || 'unisex') : 'all',
+          cost: Number(fd.get('cost') || 0),
+          price: Number(fd.get('price') || 0),
+          image: window.__pendingProductImage || imgUrl || 'https://placehold.co/600x800/e6ecf0/16202a?text=N%C3%98VRA',
+          visible: true,
+        });
+        window.__pendingProductImage = '';
+        saveState();
+        showToast(state.lang === 'ar' ? 'تم إضافة المنتج بنجاح' : 'Product added');
+      };
+      window.deleteProduct = (id) => { state.products = state.products.filter((p) => p.id !== id); saveState(); render(); };
+      window.updateOrderStatus = (id, status) => {
+        const ord = state.orders.find((o) => o.id === id);
+        if (ord) ord.status = status;
+        saveState();
+        showToast(state.lang === 'ar' ? 'تم تحديث الحالة' : 'Status updated');
+      };
+
+      window.__pendingReviewImage = '';
+      window.handleReviewFile = (event) => {
+        const file = event.target.files && event.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          window.__pendingReviewImage = String(reader.result || '');
+          const wrap = document.getElementById('reviewPreviewWrap');
+          const img = document.getElementById('reviewPreviewImg');
+          if (wrap && img && window.__pendingReviewImage) {
+            img.src = window.__pendingReviewImage;
+            wrap.classList.remove('hidden');
+          }
+        };
+        reader.readAsDataURL(file);
+      };
+      window.addReview = (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        const author = String(fd.get('author') || '').trim();
+        const comment = String(fd.get('comment') || '').trim();
+        const imageUrl = String(fd.get('imageUrl') || '').trim();
+        if (!author || !comment) return;
+        state.reviews.unshift({
+          id: `rev-${Date.now()}`,
+          author,
+          comment,
+          image: window.__pendingReviewImage || imageUrl,
+          date: new Date().toLocaleDateString(state.lang === 'ar' ? 'ar-EG' : 'en-GB'),
+        });
+        window.__pendingReviewImage = '';
+        saveState();
+        showToast(state.lang === 'ar' ? 'تم نشر رأي العميل' : 'Review published');
+      };
+      window.deleteReview = (id) => { state.reviews = state.reviews.filter((r) => r.id !== id); saveState(); render(); };
+
+      window.saveSettings = (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        state.settings.brand = String(fd.get('brand') || 'NØVRA').trim();
+        state.settings.shippingFee = Number(fd.get('shippingFee') || 60);
+        state.settings.announcementAr = String(fd.get('announcementAr') || '');
+        state.settings.heroImage = String(fd.get('heroImage') || '').trim() || state.settings.heroImage;
+        const newAdminPass = String(fd.get('passcode') || '').trim();
+        const newOwnerPass = String(fd.get('ownerPasscode') || '').trim();
+        if (newAdminPass) state.settings.passcode = newAdminPass;
+        if (newOwnerPass) state.settings.ownerPasscode = newOwnerPass;
+        saveState();
+        showToast(state.lang === 'ar' ? 'تم حفظ الإعدادات وكلمات المرور بنجاح' : 'Settings & passwords saved');
+      };
+      let __failedAttempts = 0;
+      let __lockUntil = 0;
+
+      function isLoginLocked() {
+        if (Date.now() < __lockUntil) {
+          const secs = Math.ceil((__lockUntil - Date.now()) / 1000);
+          showToast(state.lang === 'ar' ? `تم القفل مؤقتًا، حاول بعد ${secs} ثانية` : `Locked. Try again in ${secs}s`);
+          return true;
+        }
+        return false;
+      }
+
+      function registerFailedLogin() {
+        __failedAttempts += 1;
+        if (__failedAttempts >= 5) {
+          __lockUntil = Date.now() + 30000;
+          __failedAttempts = 0;
+          showToast(state.lang === 'ar' ? 'تم قفل الدخول 30 ثانية لكثرة المحاولات الخاطئة' : 'Locked for 30s after 5 failed attempts');
+        } else {
+          showToast(DICT[state.lang].loginError);
+        }
+      }
+
+      window.openAdminModal = () => { if (state.adminUnlocked) state.view = 'admin'; else state.adminModalOpen = true; render(); };
+      window.closeAdminModal = () => { state.adminModalOpen = false; render(); };
+      window.loginAdmin = (e) => {
+        e.preventDefault();
+        if (isLoginLocked()) return;
+        const pass = String(new FormData(e.target).get('pass') || '');
+        if (pass === (state.settings.passcode || DEFAULT_PASS)) {
+          __failedAttempts = 0;
+          state.adminUnlocked = true;
+          state.adminModalOpen = false;
+          state.view = 'admin';
+          render();
+        } else registerFailedLogin();
+      };
+
+      window.openOwnerModal = () => { state.ownerModalOpen = true; render(); };
+      window.closeOwnerModal = () => { state.ownerModalOpen = false; state.ownerUnlocked = false; render(); };
+      window.loginOwner = (e) => {
+        e.preventDefault();
+        if (isLoginLocked()) return;
+        const pass = String(new FormData(e.target).get('ownerPass') || '');
+        if (pass === (state.settings.ownerPasscode || OWNER_PASS)) {
+          __failedAttempts = 0;
+          state.ownerUnlocked = true;
+          render();
+        } else registerFailedLogin();
+      };
+
+      window.clearAll = () => {
+        state.products = [];
+        state.orders = [];
+        state.reviews = [];
+        state.cart = [];
+        saveState();
+        showToast(state.lang === 'ar' ? 'تم مسح جميع البيانات' : 'All data cleared');
+      };
+
+      window.exportSalesSheetCSV = () => {
+        const validOrders = state.orders.filter((o) => o.status !== 'cancelled');
+        const rows = [['Product AR', 'Product EN', 'Category', 'Qty Sold', 'Revenue', 'Net Profit']];
+        state.products.forEach((p) => {
+          let qtySold = 0;
+          let rev = 0;
+          let cSum = 0;
+          validOrders.forEach((o) => {
+            (o.items || []).forEach((it) => {
+              if (it.id === p.id) {
+                const q = Number(it.qty || 1);
+                qtySold += q;
+                rev += Number(it.price || 0) * q;
+                cSum += Number(it.cost || p.cost || 0) * q;
+              }
+            });
+          });
+          rows.push([
+            String(p.nameAr || '').replace(/,/g, ' '),
+            String(p.nameEn || '').replace(/,/g, ' '),
+            p.category,
+            qtySold,
+            rev,
+            Math.max(0, rev - cSum),
+          ]);
+        });
+        const csv = rows.map((r) => r.join(',')).join('\n');
+        const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'novra-product-sales-sheet.csv';
+        a.click();
+        URL.revokeObjectURL(url);
+        showToast(state.lang === 'ar' ? 'تم تحميل شيت مبيعات المنتجات' : 'Sales sheet exported');
+      };
+
+      window.openAdminModal = () => { if (state.adminUnlocked) state.view = 'admin'; else state.adminModalOpen = true; render(); };
+      window.closeAdminModal = () => { state.adminModalOpen = false; render(); };
+      window.loginAdmin = (e) => {
+        e.preventDefault();
+        const pass = String(new FormData(e.target).get('pass') || '');
+        if (pass === (state.settings.passcode || DEFAULT_PASS)) {
+          state.adminUnlocked = true;
+          state.adminModalOpen = false;
+          state.view = 'admin';
+          render();
+        } else showToast(DICT[state.lang].loginError);
+      };
+
+      window.openOwnerModal = () => { state.ownerModalOpen = true; render(); };
+      window.closeOwnerModal = () => { state.ownerModalOpen = false; state.ownerUnlocked = false; render(); };
+      window.loginOwner = (e) => {
+        e.preventDefault();
+        const pass = String(new FormData(e.target).get('ownerPass') || '');
+        if (pass === (state.settings.ownerPasscode || OWNER_PASS)) {
+          state.ownerUnlocked = true;
+          render();
+        } else showToast(DICT[state.lang].loginError);
+      };
+      window.saveOwnerDetails = (e) => {
+        e.preventDefault();
+        const fd = new FormData(e.target);
+        state.settings.ownerName = String(fd.get('ownerName') || '').trim() || 'Ahmed Mohamed Diaa';
+        state.settings.ownerPhone = String(fd.get('ownerPhone') || '').trim() || '01008078016';
+        state.settings.ownerNotes = String(fd.get('ownerNotes') || '');
+        const newAdminPass = String(fd.get('adminPass') || '').trim();
+        const newOwnerPass = String(fd.get('ownerPass') || '').trim();
+        if (newAdminPass) state.settings.passcode = newAdminPass;
+        if (newOwnerPass) state.settings.ownerPasscode = newOwnerPass;
+        saveState();
+        showToast(state.lang === 'ar' ? 'تم حفظ بيانات المالك وكلمات المرور' : 'Owner info & passwords saved');
+      };
+
+      window.openTrackModal = () => { state.trackModalOpen = true; state.trackedOrder = null; render(); };
+      window.closeTrackModal = () => { state.trackModalOpen = false; render(); };
+      window.findOrder = () => {
+        const code = (document.getElementById('trackCodeInput')?.value || '').trim().toLowerCase();
+        state.trackedOrder = state.orders.find((o) => o.id.toLowerCase() === code) || 'not_found';
+        render();
+      };
+
+      render();
+    </script>
+  </body>
+</html>
